@@ -4,14 +4,13 @@ import '../assets/css/auth.css'
 import user_icon from '../assets/user.png'
 import email_icon from '../assets/email.png'
 import pass_icon from '../assets/view.svg'
-import address_icon from '../assets/address.png'
-import dob_icon from '../assets/dob.png'
-import phone_icon from '../assets/phone.png'
-import { Link } from 'react-router-dom';
+import {useNavigate } from 'react-router-dom';
 
 const Auth = () => {
-  const [formData, setFormData] = useState({ fname: '', lname: '', email: '', phone: '', address: '', password: '', dob: '' })
+  const [formData, setFormData] = useState({name: '', email: '', password: ''})
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const navigate = useNavigate()
 
   const handleChange = (e) => {
     const { name, value } = e.target
@@ -21,67 +20,84 @@ const Auth = () => {
   const handleSubmit = (e) => {
     e.preventDefault()
     setError('')
-    console.log('Signup form submitted', formData)
-    setFormData({ fname: '', lname: '', email: '', phone: '', address: '', password: '', dob: '' })
-    window.location.href = '/'
+    ;(async () => {
+      try {
+        const base = process.env.REACT_APP_API_URL || ''
+        const res = await fetch(`${base}/v1/API/auth/register`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData)
+        })
+
+
+        const data = await res.json()
+        if (!res.ok) {
+          setError(data.message || 'Registration failed')
+          return
+        }
+
+        // optionally store token if backend returned one
+        if (data.token) localStorage.setItem('token', data.token)
+
+        setFormData({ email: '', password: ''})
+        // show success then redirect to login page
+        setSuccess(data.message || 'Registration successful')
+        setTimeout(() => navigate('/'), 1400)
+      } catch (err) {
+        setError('Network error — please try again')
+      }
+    })()
   }
 
   return (
-    <div className='container'>
-      <div className="header">
-        <div className="text">Sign Up</div>
+    <>
+      <div className="top" style={{marginTop:"0px"}}>
+        <div className="head-text">Create an account</div>
         <div className="underline"></div>
       </div>
-      <form onSubmit={handleSubmit}>
-        <div className="inputs">
-          <div className="first">
-            <div className="input">
-              <img src={user_icon} alt="" />
-              <input type="text" name="fname" placeholder='First-name' value={formData.fname} onChange={handleChange} required/>
+      <div className='container' style={{paddingTop:"0px"}}>
+        <form onSubmit={handleSubmit}>
+          <div className="inputs" style={{gap:"10px"}}>
+            <div className="first">
+              <label htmlFor="name">Name</label>
+              <div className="input">
+                <img src={user_icon} alt="" />
+                <input type="text" name="name" placeholder='Name' value={formData.name} onChange={handleChange} required/>
+              </div>
             </div>
-
-            <div className="input">
-              <img src={user_icon} alt="" />
-              <input type="text" name="lname" placeholder='Last-name' value={formData.lname} onChange={handleChange} required/>
+            <div className="first">
+              <label htmlFor="email">Email</label>
+              <div className="input">
+                <img src={email_icon} alt="" />
+                <input type="email" name="email" placeholder='Email' value={formData.email} onChange={handleChange} required/>
+              </div>
+            </div>
+            <div className="first">
+              <label htmlFor="email">Password</label>
+              <div className="input">
+                <img src={pass_icon} alt="" />
+                <input type="password" name="password" placeholder='Password' value={formData.password} onChange={handleChange} required/>
+              </div>
+              <p className='pass-text'>Must contain at least 8 characters </p>
             </div>
           </div>
 
+
+          {error && <div className="error-message" style={{ color: 'red', textAlign: 'center', margin: '10px 0' }}>{error}</div>}
+          {success && <div className="success-message" style={{ color: 'green', textAlign: 'center', margin: '10px 0' }}>{success}</div>}
+          <div className="submit-container">
+            <button type="submit" className="submit">Sign Up</button>
+            <p className='pass-text'>By clicking “Sign up”, you agree to our <b>terms of condition</b> and acknowledge <br /> you have read our <b>privacy policy</b>.</p>
+            <p className='pass-text' style={{fontSize:"15px", textAlign:"center", paddingTop:"20px"}}>Already have an account. <span style={{cursor:"pointer"}}> <b><a href="/" style={{textDecoration:'none', color:'#0033ffB3'}}>Login</a></b> </span></p>
           
-          <div className="input">
-            <img src={email_icon} alt="" />
-            <input type="email" name="email" placeholder='Email' value={formData.email} onChange={handleChange} required/>
+              <div className="auth-option">
+                <button type="submit" className="submit-1"><svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 48 48"><path fill="#ffc107" d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8c-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4C12.955 4 4 12.955 4 24s8.955 20 20 20s20-8.955 20-20c0-1.341-.138-2.65-.389-3.917"/><path fill="#ff3d00" d="m6.306 14.691l6.571 4.819C14.655 15.108 18.961 12 24 12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4C16.318 4 9.656 8.337 6.306 14.691"/><path fill="#4caf50" d="M24 44c5.166 0 9.86-1.977 13.409-5.192l-6.19-5.238A11.9 11.9 0 0 1 24 36c-5.202 0-9.619-3.317-11.283-7.946l-6.522 5.025C9.505 39.556 16.227 44 24 44"/><path fill="#1976d2" d="M43.611 20.083H42V20H24v8h11.303a12.04 12.04 0 0 1-4.087 5.571l.003-.002l6.19 5.238C36.971 39.205 44 34 44 24c0-1.341-.138-2.65-.389-3.917"/></svg></button>
+                <button type="submit" className="submit-1"><svg xmlns="http://www.w3.org/2000/svg" width="34" height="34" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2A10 10 0 0 0 2 12c0 4.42 2.87 8.17 6.84 9.5c.5.08.66-.23.66-.5v-1.69c-2.77.6-3.36-1.34-3.36-1.34c-.46-1.16-1.11-1.47-1.11-1.47c-.91-.62.07-.6.07-.6c1 .07 1.53 1.03 1.53 1.03c.87 1.52 2.34 1.07 2.91.83c.09-.65.35-1.09.63-1.34c-2.22-.25-4.55-1.11-4.55-4.92c0-1.11.38-2 1.03-2.71c-.1-.25-.45-1.29.1-2.64c0 0 .84-.27 2.75 1.02c.79-.22 1.65-.33 2.5-.33s1.71.11 2.5.33c1.91-1.29 2.75-1.02 2.75-1.02c.55 1.35.2 2.39.1 2.64c.65.71 1.03 1.6 1.03 2.71c0 3.82-2.34 4.66-4.57 4.91c.36.31.69.92.69 1.85V21c0 .27.16.59.67.5C19.14 20.16 22 16.42 22 12A10 10 0 0 0 12 2"/></svg></button>
+              </div>
           </div>
-
-          <div className="first">
-            <div className="input">
-              <img src={phone_icon} alt="" />
-              <input type="number" name="phone" placeholder='Phone Number' value={formData.phone} onChange={handleChange} required/>
-            </div>
-            <div className="input">
-              <img src={address_icon} alt="" />
-              <input type="text" name="address" placeholder='address' value={formData.address} onChange={handleChange} required/>
-            </div>
-          </div>
-
-          <div className="first">
-            <div className="input">
-              <img src={pass_icon} alt="" />
-              <input type="password" name="password" placeholder='Password' value={formData.password} onChange={handleChange} required/>
-            </div>
-
-            <div className="input">
-              <img src={dob_icon} alt="" />
-              <input type="date" name="dob" placeholder='Date of Birth' value={formData.dob} onChange={handleChange} required/>
-            </div>
-          </div>
-        </div>
-        {error && <div className="error-message" style={{ color: 'red', textAlign: 'center', margin: '10px 0' }}>{error}</div>}
-        <div className="submit-container">
-          <button type="submit" className="submit">Sign Up</button>
-          <Link to="/"><div className="submit gray">Login</div></Link>
-        </div>
-      </form>
-    </div>
+        </form>
+      </div>
+    </>
   )
 }
 
